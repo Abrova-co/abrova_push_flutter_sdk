@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.42] - 2026-11-30
+Requires `abrova-push-android:0.1.26` and `AbrovaPushSDK ~> 0.1.24` (unchanged). Bundled web SDK 0.1.21.
+### Fixed
+- Android: release apps with Android Gradle Plugin 9 (the Flutter template's) stopped at launch ("WorkDatabase").
+- Android: notifications come back by themselves after Android stopped the app's process and after an update of the app;
+  before, they waited until the app was opened.
+- Android 8.1 and older: an update of the app ended in a crash in the background.
+- Android: after `unregister()`, a restart of the phone no longer connects again.
+
 ## [0.1.41] - 2026-11-23
 Requires `abrova-push-android:0.1.25` and `AbrovaPushSDK ~> 0.1.24` (unchanged). Bundled web SDK 0.1.21.
 ### Added
