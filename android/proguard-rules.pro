@@ -14,8 +14,8 @@
 -keepattributes Signature
 -keep class com.google.gson.** { *; }
 
-# Keep all model classes with @SerializedName
--keep class * {
+# Keep the fields Gson reads by name. Members only: "-keep class *" would keep every class of the app
+-keepclassmembers class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }
 

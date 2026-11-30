@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.43] - 2026-11-30
+Requires `abrova-push-android:0.1.26` and `AbrovaPushSDK ~> 0.1.24` (unchanged). Bundled web SDK 0.1.21.
+### Fixed
+- Android: the release build of an app could stop with "Missing class com.google.android.play.core...". Rules an app
+  added for it can stay.
+
 ## [0.1.42] - 2026-11-30
 Requires `abrova-push-android:0.1.26` and `AbrovaPushSDK ~> 0.1.24` (unchanged). Bundled web SDK 0.1.21.
 ### Fixed
