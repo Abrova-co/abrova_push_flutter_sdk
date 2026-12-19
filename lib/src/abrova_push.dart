@@ -235,6 +235,9 @@ class AbrovaPush {
   /// screen instead of the screen the notification pointed at.
   static AbrovaPushMessage? _pendingTappedMessage;
 
+  /// A button press that arrived before [onNotificationAction] was set. Kept for [getInitialAction].
+  static NotificationActionEvent? _pendingAction;
+
   /// Analytics callback for tracking SDK events
   static AbrovaPushAnalyticsCallback? _analyticsCallback;
 
@@ -494,6 +497,29 @@ class AbrovaPush {
     final pending = _pendingTappedMessage;
     _pendingTappedMessage = null;
     return pending;
+  }
+
+  /// The notification button that opened the app, with the notification's
+  /// title, body, data and message id. Returns null when the app was not
+  /// opened by a button, and returns a given press only once.
+  ///
+  /// Call it when your app is ready to act on it, as with [getInitialMessage].
+  /// A press while the app is running arrives in [onNotificationAction].
+  ///
+  /// ```dart
+  /// final action = await AbrovaPush.getInitialAction();
+  /// if (action?.actionId == 'track') openOrder(action!.data?['orderId']);
+  /// ```
+  static Future<NotificationActionEvent?> getInitialAction() async {
+    Map<dynamic, dynamic>? result;
+    try {
+      result = await _channel.invokeMethod<Map<dynamic, dynamic>>('getInitialAction');
+    } on MissingPluginException {
+      result = null; // The web and older native parts don't have it.
+    }
+    final pending = _pendingAction;
+    _pendingAction = null;
+    return result != null ? NotificationActionEvent.fromMap(result) : pending;
   }
 
   /// Set the log level for native SDK logging.
@@ -1294,7 +1320,12 @@ class AbrovaPush {
             call.arguments as Map<dynamic, dynamic>,
           );
           print('[AbrovaPush] Notification action tapped: ${event.actionId}');
-          _onNotificationAction?.call(event);
+          if (_onNotificationAction != null) {
+            _onNotificationAction!(event);
+          } else {
+            // Cold start: the button opened the app and Dart is not ready yet.
+            _pendingAction = event;
+          }
         }
         break;
 

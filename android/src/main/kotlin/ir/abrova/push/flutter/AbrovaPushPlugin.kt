@@ -344,6 +344,10 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
                 val action = AbrovaPush.getClickedAction()
                 result.success(action)
             }
+            "getInitialAction" -> {
+                val event = AbrovaPush.getInitialAction()
+                result.success(event?.let { actionMap(it.message, it.actionId) })
+            }
             "setLogLevel" -> {
                 val level = call.argument<String>("level") ?: "debug"
                 val logLevel = when (level.lowercase()) {
@@ -826,13 +830,7 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
 
             override fun onNotificationAction(message: AbrovaPushMessage, actionId: String) {
                 Log.d(TAG, "Notification action: $actionId for ${message.title}")
-                invokeFlutterMethod("onNotificationAction", mapOf(
-                    "actionId" to actionId,
-                    "title" to message.title,
-                    "body" to message.body,
-                    "data" to message.data,
-                    "messageId" to message.messageId
-                ))
+                invokeFlutterMethod("onNotificationAction", actionMap(message, actionId))
             }
         })
 
@@ -923,6 +921,14 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
         AbrovaPush.setCurrentActivity(activity)
         Log.d(TAG, "==================================")
     }
+
+    private fun actionMap(message: AbrovaPushMessage, actionId: String): Map<String, Any?> = mapOf(
+        "actionId" to actionId,
+        "title" to message.title,
+        "body" to message.body,
+        "data" to message.data,
+        "messageId" to message.messageId
+    )
 
     override fun onDetachedFromActivityForConfigChanges() {
         Log.d(TAG, "Detached from activity for config changes")

@@ -275,7 +275,9 @@ self.addEventListener('push', (event) => {
     // older ones and the user never sees the second, third, … arrive. The
     // backend still opts into grouping by sending an explicit tag or
     // collapseKey (e.g. to fold "N liked your post" into one).
+    // notificationTag replaces the visible notification that has the same tag.
     tag:
+      (data.notificationTag && `abrova-tag:${data.notificationTag}`) ||
       data.tag ||
       data.collapseKey ||
       data.threadId ||
@@ -315,7 +317,29 @@ self.addEventListener('push', (event) => {
   let title = localizedTitle || data.title;
   const conversation = abrovaConversationOf(data.data, title);
 
+  // A quiet update of a tagged notification: replaced without a new alert.
+  if (data.notificationTag && data.notificationTagSilent) {
+    options.renotify = false;
+    options.silent = true;
+  }
+  // Browsers refuse a notification that has both `silent` and `vibrate`.
+  if (options.silent) delete options.vibrate;
+
   event.waitUntil((async () => {
+    // Pushes can arrive out of order: a newer notification with this tag stays on screen.
+    if (data.notificationTag && data.notificationTagAt && !conversation) {
+      try {
+        const open = await self.registration.getNotifications({ tag: options.tag });
+        const shown = open[0] && open[0].data && open[0].data.abrovaPushPayload;
+        if (shown && shown.notificationTagAt > data.notificationTagAt) {
+          await abrovaReportDelivered(data.messageId);
+          return;
+        }
+      } catch (err) {
+        // Not known: show it.
+      }
+    }
+
     // A chat message (data.conversationId): one notification per conversation, the sender's photo, earlier lines kept.
     if (conversation) {
       const tag = 'abrova-conversation:' + conversation.id;

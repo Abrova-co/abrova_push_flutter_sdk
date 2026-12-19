@@ -200,6 +200,12 @@ class AbrovaPushMessage {
   /// Campaign ID for analytics
   final String? campaignId;
 
+  /// A new notification replaces the visible one with the same tag.
+  final String? notificationTag;
+
+  /// With [notificationTag]: shown quietly (no sound, vibration or pop-up).
+  final bool notificationTagSilent;
+
   const AbrovaPushMessage({
     required this.title,
     required this.body,
@@ -223,6 +229,8 @@ class AbrovaPushMessage {
     this.timezone,
     this.messageId,
     this.campaignId,
+    this.notificationTag,
+    this.notificationTagSilent = false,
   });
 
   factory AbrovaPushMessage.fromMap(Map<dynamic, dynamic> map) {
@@ -261,6 +269,8 @@ class AbrovaPushMessage {
       timezone: map['timezone'] as String?,
       messageId: map['messageId'] as String?,
       campaignId: map['campaignId'] as String?,
+      notificationTag: map['notificationTag'] as String?,
+      notificationTagSilent: map['notificationTagSilent'] as bool? ?? false,
     );
   }
 
@@ -289,6 +299,8 @@ class AbrovaPushMessage {
       if (timezone != null) 'timezone': timezone,
       if (messageId != null) 'messageId': messageId,
       if (campaignId != null) 'campaignId': campaignId,
+      if (notificationTag != null) 'notificationTag': notificationTag,
+      if (notificationTagSilent) 'notificationTagSilent': true,
     };
   }
 

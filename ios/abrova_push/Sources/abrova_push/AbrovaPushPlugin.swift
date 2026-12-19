@@ -182,6 +182,13 @@ public class AbrovaPushPlugin: NSObject, FlutterPlugin {
                 result(nil)
             }
 
+        case "getInitialAction":
+            if let pressed = AbrovaPush.shared.getInitialAction() {
+                result(actionArguments(pressed.action, pressed.message))
+            } else {
+                result(nil)
+            }
+
         // MARK: - In-App Messages
         case "fetchInAppMessages":
             AbrovaPush.shared.fetchInAppMessages { messages in
@@ -763,14 +770,18 @@ extension AbrovaPushPlugin: AbrovaPushDelegate {
     }
 
     public func abrovaPush(_ abrovaPush: AbrovaPush, didReceiveNotificationAction action: NotificationAction, forMessage message: AbrovaPushMessage) {
+        invokeMethod("onNotificationAction", arguments: actionArguments(action, message))
+    }
+
+    private func actionArguments(_ action: NotificationAction, _ message: AbrovaPushMessage) -> [String: Any] {
         let messageDict = message.toDictionary()
-        invokeMethod("onNotificationAction", arguments: [
+        return [
             "actionId": action.id,
             "title": messageDict["title"] as Any,
             "body": messageDict["body"] as Any,
             "data": messageDict["data"] as Any,
             "messageId": messageDict["messageId"] as Any
-        ])
+        ]
     }
 
     public func abrovaPush(_ abrovaPush: AbrovaPush, didTapNotification message: AbrovaPushMessage) {
