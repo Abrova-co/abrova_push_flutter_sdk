@@ -11,6 +11,12 @@ Requires `abrova-push-android:0.1.27` and `AbrovaPushSDK ~> 0.1.25`. Bundled web
   `onNotificationAction` is set is kept for it too. Call it after `init`.
 - iOS: images in notifications while the app is closed, with a Notification Service Extension in the iOS project.
 ### Fixed
+- Android: a button press was lost when the app was swiped away but its process was still alive. `getInitialAction()`
+  now returns it.
+- Android: a tap on a notification was lost when Android had ended the process of an app that was still in recent apps.
+  `getInitialMessage()` now returns it.
+- Android: events that arrive while the app is closed and its process alive are delivered on `init`; before, most of them
+  were lost. `onMessage` can be called for messages that arrived in that time.
 - Web: a push with `sound: 'none'` lost its image and buttons.
 
 ## [0.1.43] - 2026-11-30

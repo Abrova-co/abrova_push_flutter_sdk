@@ -93,10 +93,12 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
         private const val TAG = "Plugin"
         private const val CHANNEL_NAME = "ir.abrova.push/main"
 
+        /** The plugin whose Dart side listens: set by Dart's init, not when the engine attaches. */
+        @Volatile
         var instance: AbrovaPushPlugin? = null
 
-        // Queue for messages that arrive when Flutter is not attached
-        private val pendingMessages = mutableListOf<Pair<String, Any?>>()
+        // Events that arrive while no Dart side listens. Delivered on init.
+        private val pendingMessages = PendingEvents()
 
         // Track lifecycle observer registration
         private var lifecycleObserverRegistered = false
@@ -174,16 +176,12 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
     override fun onAttachedToEngine(@NonNull binding: FlutterPlugin.FlutterPluginBinding) {
         Log.d(TAG, "====== PLUGIN ATTACHED TO ENGINE ======")
         Log.d(TAG, "Existing instance: ${instance != null}")
-        Log.d(TAG, "Pending messages: ${pendingMessages.size}")
         Log.d(TAG, "=======================================")
 
         channel = MethodChannel(binding.binaryMessenger, CHANNEL_NAME)
         channel.setMethodCallHandler(this)
         context = binding.applicationContext
-        instance = this
-
-        // Deliver any pending messages that arrived while Flutter was detached
-        deliverPendingMessages()
+        // Dart has no handler yet: waiting events are delivered on "init".
     }
 
     override fun onDetachedFromEngine(@NonNull binding: FlutterPlugin.FlutterPluginBinding) {
@@ -197,7 +195,12 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
         }
 
         channel.setMethodCallHandler(null)
-        instance = null
+        // Another engine (a background one) may be the one that listens.
+        if (instance === this) {
+            instance = null
+            // The process can live on. A button press is now kept for getInitialAction().
+            AbrovaPush.setActionCallbackActive(false)
+        }
         Log.d(TAG, "Plugin detached from engine")
     }
 
@@ -209,15 +212,12 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
             Log.d(TAG, "===================================")
 
             val currentInstance = instance
-            if (currentInstance != null && currentInstance::channel.isInitialized) {
+            if (currentInstance != null) {
                 currentInstance.channel.invokeMethod(method, arguments)
                 Log.d(TAG, "invokeFlutterMethod succeeded")
             } else {
-                Log.w(TAG, "Channel not available! Queueing message for later delivery")
-                synchronized(pendingMessages) {
-                    pendingMessages.add(Pair(method, arguments))
-                    Log.d(TAG, "Message queued. Total pending: ${pendingMessages.size}")
-                }
+                Log.d(TAG, "Dart is not listening: $method waits for init")
+                pendingMessages.add(method, arguments)
             }
         } catch (e: Exception) {
             Log.e(TAG, "invokeFlutterMethod failed: ${e.message}")
@@ -225,32 +225,12 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
     }
 
     private fun deliverPendingMessages() {
-        synchronized(pendingMessages) {
-            if (pendingMessages.isEmpty()) {
-                Log.d(TAG, "No pending messages to deliver")
-                return
+        for ((method, arguments) in pendingMessages.takeAll()) {
+            try {
+                channel.invokeMethod(method, arguments)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to deliver waiting $method: ${e.message}")
             }
-
-            Log.d(TAG, "====== DELIVERING PENDING MESSAGES ======")
-            Log.d(TAG, "Count: ${pendingMessages.size}")
-
-            val messages = pendingMessages.toList()
-            pendingMessages.clear()
-
-            for ((method, arguments) in messages) {
-                try {
-                    Log.d(TAG, "Delivering: $method -> $arguments")
-                    if (::channel.isInitialized) {
-                        channel.invokeMethod(method, arguments)
-                        Log.d(TAG, "Delivered successfully")
-                    } else {
-                        Log.e(TAG, "Channel still not initialized!")
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to deliver pending message: ${e.message}")
-                }
-            }
-            Log.d(TAG, "========================================")
         }
     }
 
@@ -258,6 +238,9 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
         when (call.method) {
             "init" -> {
                 val config = call.arguments as Map<*, *>
+                // Dart sets its handler before it calls init.
+                instance = this
+                deliverPendingMessages()
                 initAbrovaPush(config)
                 result.success(null)
             }
