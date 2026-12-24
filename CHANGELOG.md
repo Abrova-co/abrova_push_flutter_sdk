@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+### Fixed
+- Android: events the SDK reports from its own threads (network changes, connection state, reconnecting, errors) did
+  not reach Dart: Flutter refused the call with "Methods marked with @UiThread must be executed on the main thread",
+  so `onNetworkState` never fired after the connection came back. Every event is now sent to Dart on the main thread.
+  iOS already did this.
+
 ## [0.1.44] - 2026-12-19
 Requires `abrova-push-android:0.1.27` and `AbrovaPushSDK ~> 0.1.25`. Bundled web SDK 0.1.22.
 ### Added

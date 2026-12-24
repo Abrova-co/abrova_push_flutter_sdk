@@ -2,6 +2,7 @@ package ir.abrova.push.flutter
 
 import android.app.Activity
 import android.content.Context
+import android.os.Looper
 import android.content.Intent
 import io.flutter.plugin.common.PluginRegistry
 import androidx.annotation.NonNull
@@ -81,7 +82,7 @@ fun ABTestSummary.toMap(): Map<String, Any?> {
 
 class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
     PluginRegistry.NewIntentListener {
-    private lateinit var channel: MethodChannel
+    internal lateinit var channel: MethodChannel
     private lateinit var context: Context
 
     private var activity: Activity? = null
@@ -204,7 +205,20 @@ class AbrovaPushPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
         Log.d(TAG, "Plugin detached from engine")
     }
 
-    private fun invokeFlutterMethod(method: String, arguments: Any?) {
+    /**
+     * Sends an event to Dart. Flutter takes channel calls on the main thread only, and the native SDK
+     * calls back from its own threads (network changes, the connection, errors), so the call is
+     * moved to the main thread when it comes from another one.
+     */
+    internal fun invokeFlutterMethod(method: String, arguments: Any?) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            sendToFlutter(method, arguments)
+        } else {
+            mainHandler.post { sendToFlutter(method, arguments) }
+        }
+    }
+
+    private fun sendToFlutter(method: String, arguments: Any?) {
         try {
             Log.d(TAG, "====== INVOKE FLUTTER METHOD ======")
             Log.d(TAG, "Method: $method")

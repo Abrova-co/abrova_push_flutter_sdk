@@ -50,6 +50,10 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -63,4 +67,7 @@ dependencies {
 
     // Abrova Push Android SDK (published on Maven Central)
     implementation 'ir.abrova:abrova-push-android:0.1.27'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }
