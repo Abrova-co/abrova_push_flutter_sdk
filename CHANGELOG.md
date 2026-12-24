@@ -1,6 +1,7 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.45] - 2026-12-24
+Requires `abrova-push-android:0.1.27` and `AbrovaPushSDK ~> 0.1.25`. Bundled web SDK 0.1.22.
 ### Fixed
 - Android: events the SDK reports from its own threads (network changes, connection state, reconnecting, errors) did
   not reach Dart: Flutter refused the call with "Methods marked with @UiThread must be executed on the main thread",
